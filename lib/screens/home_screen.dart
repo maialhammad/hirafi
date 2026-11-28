@@ -1,4 +1,4 @@
-
+﻿
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../core/db_constants.dart';
@@ -6,6 +6,7 @@ import 'login_screen.dart';
 import 'profile_screen.dart';
 import 'bookings_screen.dart';
 import '../services/create_booking_screen.dart';
+import 'craftsmen_search_screen.dart';
 
 const Color orange = Color(0xFFFF6B35);
 const Color dark = Color(0xFF292929);
@@ -111,6 +112,16 @@ class HomeScreen extends StatelessWidget {
       );
       return;
     }
+
+    if (featureIcon == Icons.search && role == Role.customer) {
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) => const CraftsmenSearchScreen(),
+    ),
+  );
+  return;
+}
 
     showMessage(context, title);
   }
@@ -220,23 +231,40 @@ class HomeScreen extends StatelessWidget {
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const TextField(
-                            textAlign: TextAlign.right,
-                            decoration: InputDecoration(
-                              hintText: 'شو الخدمة اللي بتدور عليها؟',
-                              hintStyle: TextStyle(
-                                fontSize: 13,
-                                color: Colors.grey,
-                              ),
-                              prefixIcon: Icon(
-                                Icons.search,
-                                color: orange,
-                              ),
-                              border: InputBorder.none,
-                              contentPadding:
-                                  EdgeInsets.symmetric(vertical: 13),
-                            ),
-                          ),
+                          
+child: TextField(
+  textAlign: TextAlign.right,
+  
+onSubmitted: (value) {
+  final query = value.trim();
+
+  if (query.isEmpty) return;
+
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) => CraftsmenSearchScreen(
+        searchQuery: query,
+      ),
+    ),
+  );
+},
+
+  decoration: const InputDecoration(
+    hintText: 'شو الخدمة اللي بتدور عليها؟',
+    hintStyle: TextStyle(
+      fontSize: 13,
+      color: Colors.grey,
+    ),
+    prefixIcon: Icon(
+      Icons.search,
+      color: orange,
+    ),
+    border: InputBorder.none,
+    contentPadding: EdgeInsets.symmetric(vertical: 13),
+  ),
+),
+
                         ),
                       ],
                     ),

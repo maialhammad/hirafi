@@ -262,19 +262,37 @@ match /verifications/{userId} {
     match /bookingSlots/{slotId} {
       allow read: if signedIn();
 
-      allow create: if isActive()
+      
+allow create: if isActive()
   && request.resource.data.keys().hasAll([
     'craftsmanUid', 'date', 'hour', 'bookingId', 'createdAt'
   ])
   && request.resource.data.keys().hasOnly([
     'craftsmanUid', 'date', 'hour', 'bookingId', 'createdAt'
   ])
+  && request.resource.data.craftsmanUid is string
   && request.resource.data.date is string
   && request.resource.data.hour is int
   && request.resource.data.hour >= 0
   && request.resource.data.hour <= 23
+  && request.resource.data.bookingId is string
   && request.resource.data.createdAt == request.time
-             + bookingAfter(request.resource.data.bookingId).durationHours;
+  && slotId == slotKey(
+    request.resource.data.craftsmanUid,
+    request.resource.data.date,
+    request.resource.data.hour
+  )
+  && bookingAfter(request.resource.data.bookingId).customerUid == uid()
+  && bookingAfter(request.resource.data.bookingId).craftsmanUid
+       == request.resource.data.craftsmanUid
+  && bookingAfter(request.resource.data.bookingId).date
+       == request.resource.data.date
+  && bookingAfter(request.resource.data.bookingId).status == 'pending'
+  && request.resource.data.hour >= bookingAfter(request.resource.data.bookingId).hour
+  && request.resource.data.hour
+       < bookingAfter(request.resource.data.bookingId).hour
+         + bookingAfter(request.resource.data.bookingId).durationHours;
+
 
       allow update: if false;
 
