@@ -11,6 +11,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  fl_country_code_picker: ^0.1.9+1
   cupertino_icons: ^1.0.8
   firebase_core: ^5.1.0
   flutter_web_plugins:
@@ -19,6 +20,13 @@ dependencies:
   cloud_firestore: ^7.1.0
 
   image_picker: ^1.1.2
+
+
+  flutter_chat_core: ^2.9.1
+  flutter_chat_ui: ^2.12.0
+  firebase_messaging: ^17.0.1
+  url_launcher: ^6.3.2
+
 
 dev_dependencies:
   flutter_test:

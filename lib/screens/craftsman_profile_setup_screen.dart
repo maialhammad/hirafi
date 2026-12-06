@@ -1,13 +1,21 @@
 
 import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart' hide Field;
 import 'package:image_picker/image_picker.dart';
-
 import '../core/db_constants.dart';
 import 'home_screen.dart';
+
+
+String normalizePhone(String raw) =>
+    raw.trim().replaceAll(RegExp(r'[\s-]'), '');
+
+bool isValidPhone(String phone) {
+  return phone.length >= 9 &&
+      phone.length <= 15 &&
+      RegExp(r'^\+?[0-9]+$').hasMatch(phone);
+}
 
 class CraftsmanProfileSetupScreen extends StatefulWidget {
   const CraftsmanProfileSetupScreen({super.key});
@@ -164,6 +172,7 @@ class _CraftsmanProfileSetupScreenState
 
       batch.set(craftsmanRef, {
         Field.name: name,
+        Field.phone: phone,
         Field.city: city,
         Field.categoryIds: selectedCategories.toList(),
         Field.pricePerHour: price,
@@ -199,6 +208,7 @@ class _CraftsmanProfileSetupScreenState
           builder: (context) => HomeScreen(
             role: Role.customer,
             fullName: name,
+           
           ),
         ),
         (route) => false,
@@ -215,7 +225,8 @@ class _CraftsmanProfileSetupScreenState
       }
     }
   }
-
+  
+ 
   Widget buildImagePicker({
     required String title,
     required bool isFront,
@@ -405,4 +416,5 @@ class _CraftsmanProfileSetupScreenState
       ),
     );
   }
+  
 }

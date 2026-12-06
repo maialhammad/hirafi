@@ -6,6 +6,9 @@ import 'package:cloud_firestore/cloud_firestore.dart' hide Field;
 import '../core/db_constants.dart';
 import 'home_screen.dart';
 import 'craftsman_profile_setup_screen.dart';
+import '../services/notification_service.dart';
+
+
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -36,10 +39,26 @@ Future<void> login() async {
 
   try {
     final credential =
-        await FirebaseAuth.instance.signInWithEmailAndPassword(
-      email: emailController.text.trim(),
-      password: passwordController.text,
-    );
+    await FirebaseAuth.instance.signInWithEmailAndPassword(
+  email: emailController.text.trim(),
+  password: passwordController.text,
+);
+
+// تسجيل الجهاز للإشعارات
+final notificationService = NotificationService();
+await notificationService.initialize();
+
+// حفظ معرّف الجهاز في مستند المستخدم
+final installationId = notificationService.installationId;
+
+if (installationId != null) {
+  await FirebaseFirestore.instance
+      .collection('users')
+      .doc(credential.user!.uid)
+      .set({
+    'fcmInstallationIds': FieldValue.arrayUnion([installationId]),
+  }, SetOptions(merge: true));
+}
 
     final firebaseUser = credential.user;
 

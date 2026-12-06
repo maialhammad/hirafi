@@ -1,4 +1,5 @@
 
+import 'package:fl_country_code_picker/fl_country_code_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart' hide Field;
@@ -6,6 +7,8 @@ import '../core/db_constants.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
+
+  
 
   @override
   State<SignupScreen> createState() => _SignupScreenState();
@@ -15,6 +18,24 @@ class _SignupScreenState extends State<SignupScreen> {
   final nameController = TextEditingController();
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
+  final phoneController = TextEditingController();
+  
+  var countryCodePicker = const FlCountryCodePicker();
+  TextEditingController txtMobile = TextEditingController();
+  late CountryCode countryCode;
+
+  @override
+void initState() {
+  super.initState();
+
+  countryCode = countryCodePicker.countryCodes.firstWhere(
+    (element) => element.code == 'JO',
+  );
+}
+
+
+
+  
 
   String selectedRole = Role.customer;
   bool isLoading = false;
@@ -161,6 +182,47 @@ Future<void> signup() async {
               ),
             ),
             const SizedBox(height: 16),
+          
+          InkWell(
+
+            onTap:(){
+
+
+            },
+            child:Container(
+              width:double.maxFinite,
+              height: 60,
+              decoration: BoxDecoration(
+                color:Color(0xFFFFFFFF),
+                borderRadius: BorderRadius.circular(30),
+                boxShadow: const[
+                  BoxShadow(color:Color(0xFF000000),blurRadius: 2)
+                ]
+              ),
+              child:Row(
+                
+                children: [
+                  SizedBox(
+                    width:40,
+                    height:40,
+                    child: countryCode.flagImage(
+                      fit:BoxFit.cover,
+                    ),
+                  )
+                ],
+              )
+            )
+          ),
+            
+        TextField(
+              controller: phoneController,
+              keyboardType: TextInputType.phone,
+              decoration: const InputDecoration(
+                labelText: 'Enter Mobile Number',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 16),
 
             TextField(
               controller: passwordController,
@@ -169,6 +231,8 @@ Future<void> signup() async {
                 labelText: 'Password',
                 border: OutlineInputBorder(),
               ),
+            
+            
             ),
             const SizedBox(height: 20),
 
@@ -218,4 +282,9 @@ Future<void> signup() async {
       ),
     );
   }
+
+  
+
 }
+
+

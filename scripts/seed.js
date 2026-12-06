@@ -313,6 +313,7 @@ async function main() {
 
       const craftsmanData = {
         name: craftsman.name,
+        phone: craftsman.phone,
         city: craftsman.city,
         bio: craftsman.bio,
         categoryIds: craftsman.categoryIds,
@@ -342,6 +343,16 @@ async function main() {
       await craftsmanRef.set(craftsmanData);
       console.log(`New craftsman profile created: ${craftsman.email}`);
     } else {
+    console.log(`Existing craftsman profile preserved: ${craftsman.email}`);
+    const existing = craftsmanDoc.data() || {};
+
+      if (!existing.phone) {
+        await craftsmanRef.update({
+          phone: craftsman.phone,
+          updatedAt: serverTimestamp(),
+        });
+      }
+
       console.log(`Existing craftsman profile preserved: ${craftsman.email}`);
     }
 

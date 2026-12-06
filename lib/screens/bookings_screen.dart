@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart' hide Field;
 import 'package:firebase_auth/firebase_auth.dart';
-
+import 'chat_screen.dart';
 import '../core/db_constants.dart';
 import '../services/booking_actions.dart';
 
@@ -668,6 +668,30 @@ class _BookingCard extends StatelessWidget {
                   const Chip(
                     label: Text('تم التقييم'),
                   ),
+                  // فتح محادثة الحجز
+               if (role == Role.customer || role == Role.craftsman)
+                ElevatedButton.icon(
+                onPressed: () {
+                final currentUserId =FirebaseAuth.instance.currentUser!.uid;
+
+                  Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                   builder: (_) => ChatScreen(
+                    chatId: bookingId,
+                    currentUserId: currentUserId,
+                    otherUserName: otherName.toString(),
+          ),
+        ),
+      );
+    },
+    icon: const Icon(Icons.chat),
+    label: const Text('محادثة'),
+    style: ElevatedButton.styleFrom(
+      backgroundColor: const Color(0xFFFF6B35),
+      foregroundColor: Colors.white,
+    ),
+  ),
               ],
             ),
           ],

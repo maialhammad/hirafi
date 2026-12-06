@@ -1,8 +1,49 @@
 
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart' hide Field;
-
+import 'package:url_launcher/url_launcher.dart';
 import '../core/db_constants.dart';
+
+
+String normalizePhone(String raw) {
+  return raw.trim().replaceAll(RegExp(r'[\s-]'), '');
+}
+
+bool isValidPhone(String phone) {
+  return phone.length >= 9 &&
+      phone.length <= 15 &&
+      RegExp(r'^\+?[0-9]+$').hasMatch(phone);
+}
+
+Future<void> callCraftsman(
+  BuildContext context,
+  String? rawPhone,
+) async {
+  final phone = normalizePhone(rawPhone ?? '');
+
+  if (!isValidPhone(phone)) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('رقم الهاتف غير متوفر أو غير صحيح'),
+      ),
+    );
+    return;
+  }
+
+  final uri = Uri.parse('tel:$phone');
+
+  try {
+    await launchUrl(
+      uri,
+      mode: LaunchMode.externalApplication,
+    );
+  } catch (e) {
+     if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('تعذر فتح الاتصال: $e')),
+    );
+  }
+}
 
 class CraftsmanDetailsScreen extends StatelessWidget {
   final String craftsmanId;
@@ -65,7 +106,8 @@ class CraftsmanDetailsScreen extends StatelessWidget {
           final city = data[Field.city]?.toString() ?? '';
           final price = data[Field.pricePerHour]?.toString() ?? '0';
           final rating = data[Field.rating]?.toString() ?? '0';
-
+          final phone = data[Field.phone]?.toString() ?? '';
+          final canCall = isValidPhone(normalizePhone(phone));
           final categoryIds =
               List<String>.from(data[Field.categoryIds] ?? []);
 
@@ -115,8 +157,32 @@ class CraftsmanDetailsScreen extends StatelessWidget {
                 _infoCard(
                   Icons.star,
                   'التقييم',
-                  '⭐ $rating',
+                  ' $rating',
                 ),
+                _infoCard(
+                  Icons.phone,
+                  'رقم الهاتف',
+                  phone,
+                ),
+
+                const SizedBox(height: 8),
+
+                SizedBox(
+                  width: double.infinity,
+                  height: 50,
+                  child: ElevatedButton.icon(
+                    onPressed: canCall
+                        ? () => callCraftsman(context, phone)
+                        : null,
+                    icon: const Icon(Icons.phone),
+                    label: const Text('اتصال بالحرفي'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color.fromARGB(255, 232, 51, 199),
+                      foregroundColor: Colors.white,
+                    ),
+                  ),
+                ),
+                               
               ],
             ),
           );

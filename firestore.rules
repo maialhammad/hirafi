@@ -233,27 +233,33 @@ match /verifications/{userId} {
 
       // ---------------- chat ----------------
       match /messages/{messageId} {
-        function parent() {
-          return get(/databases/$(database)/documents/bookings/$(bookingId)).data;
-        }
+  function parent() {
+    return get(/databases/$(database)/documents/bookings/$(bookingId)).data;
+  }
 
-        allow read: if signedIn()
-          && (uid() == parent().customerUid || uid() == parent().craftsmanUid || isAdmin());
+  allow read: if signedIn()
+    && (
+      uid() == parent().customerUid
+      || uid() == parent().craftsmanUid
+      || isAdmin()
+    );
 
-        allow create: if isActive()
-          && (uid() == parent().customerUid || uid() == parent().craftsmanUid)
-          && parent().status in ['pending', 'accepted']
-          && request.resource.data.keys().hasOnly(['senderUid', 'text', 'createdAt'])
-          
-          && request.resource.data.senderUid == uid()
-          && request.resource.data.text is string
-          && request.resource.data.text.size() >= 1
-          && request.resource.data.text.size() <= 1000
-          && request.resource.data.createdAt == request.time;
+  allow create: if isActive()
+    && (
+      uid() == parent().customerUid
+      || uid() == parent().craftsmanUid
+    )
+    && request.resource.data.keys().hasOnly([
+      'senderUid', 'text', 'createdAt'
+    ])
+    && request.resource.data.senderUid == uid()
+    && request.resource.data.text is string
+    && request.resource.data.text.size() >= 1
+    && request.resource.data.text.size() <= 1000
+    && request.resource.data.createdAt == request.time;
 
-        allow update, delete: if false;
-      }
-    }
+  allow update, delete: if false;
+}}
 
     // ------------------------------------------------------------------
     // bookingSlots: one lock document per booked hour

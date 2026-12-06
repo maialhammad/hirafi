@@ -20,6 +20,8 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
+  String? currentPhone;
+  bool isSavingPhone = false;
   late String currentName;
   bool isSaving = false;
 
@@ -27,6 +29,37 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void initState() {
     super.initState();
     currentName = widget.fullName;
+     
+    if (widget.role == Role.craftsman) {
+    _loadPhone();
+  }
+    
+  }
+  
+  Future<void> _loadPhone() async {
+    if (widget.role != Role.craftsman) return;
+
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+
+    try {
+      final doc = await FirebaseFirestore.instance
+          .collection(Col.craftsmen)
+          .doc(user.uid)
+          .get();
+
+      if (!mounted) return;
+
+      setState(() {
+        currentPhone = doc.data()?[Field.phone] as String?;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر تحميل رقم الهاتف: $e')),
+      );
+    }
   }
 
   String get roleTitle {
@@ -112,6 +145,109 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
     }
   }
+
+    Future<void> editPhone() async {
+    if (widget.role != Role.craftsman) return;
+
+    final controller = TextEditingController(text: currentPhone ?? '');
+
+    final entered = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('تعديل رقم الهاتف'),
+        content: TextField(
+          controller: controller,
+          keyboardType: TextInputType.phone,
+          textDirection: TextDirection.ltr,
+          decoration: const InputDecoration(
+            labelText: 'رقم الهاتف',
+            hintText: '0791234567 أو +962791234567',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('إلغاء'),
+          ),
+          ElevatedButton(
+            onPressed: () =>
+                Navigator.pop(context, controller.text.trim()),
+            child: const Text('حفظ'),
+          ),
+        ],
+      ),
+    );
+
+    controller.dispose();
+
+    if (entered == null) return;
+
+    final newPhone = entered.replaceAll(RegExp(r'[\s-]'), '');
+
+    if (newPhone.length < 9 ||
+        newPhone.length > 15 ||
+        !RegExp(r'^\+?[0-9]+$').hasMatch(newPhone)) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('أدخل رقم هاتف صحيح')),
+      );
+      return;
+    }
+
+    if (newPhone == currentPhone) return;
+
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+
+    setState(() => isSavingPhone = true);
+
+    try {
+      final db = FirebaseFirestore.instance;
+      final userRef = db.collection(Col.users).doc(user.uid);
+      final craftsmanRef = db.collection(Col.craftsmen).doc(user.uid);
+
+      final craftsmanDoc = await craftsmanRef.get();
+
+      if (!craftsmanDoc.exists) {
+        throw Exception('ملف الحرفي غير موجود');
+      }
+
+      final batch = db.batch();
+
+      batch.update(userRef, {
+        Field.phone: newPhone,
+        Field.updatedAt: FieldValue.serverTimestamp(),
+      });
+
+      batch.update(craftsmanRef, {
+        Field.phone: newPhone,
+        Field.updatedAt: FieldValue.serverTimestamp(),
+      });
+
+      await batch.commit();
+
+      if (!mounted) return;
+
+      setState(() => currentPhone = newPhone);
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تم تحديث رقم الهاتف')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('فشل تحديث رقم الهاتف: $e')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => isSavingPhone = false);
+      }
+    }
+  }
+
   Future<void> editEmail() async {
   final controller = TextEditingController();
 
@@ -324,6 +460,37 @@ Future<void> refreshEmail() async {
                 value: user?.email ?? 'غير متوفر',
               ),
 
+              if (widget.role == Role.craftsman) ...[
+                profileItem(
+                  icon: Icons.phone_outlined,
+                  title: 'رقم الهاتف',
+                  value: currentPhone ?? 'غير متوفر',
+                ),
+                            if (widget.role == Role.craftsman) ...[
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  height: 50,
+                  child: OutlinedButton.icon(
+                    onPressed: isSavingPhone ? null : editPhone,
+                    icon: const Icon(Icons.phone_outlined),
+                    label: Text(
+                      isSavingPhone
+                          ? 'جاري الحفظ...'
+                          : 'تعديل رقم الهاتف',
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFFFF6B35),
+                      side: const BorderSide(
+                        color: Color(0xFFFF6B35),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+              
+              ],
+
               profileItem(
                 icon: Icons.badge_outlined,
                 title: 'نوع الحساب',
@@ -349,22 +516,22 @@ Future<void> refreshEmail() async {
               const SizedBox(height: 12),
               const SizedBox(height: 12),
 
-SizedBox(
-  width: double.infinity,
-  height: 50,
-  child: OutlinedButton.icon(
-    onPressed: editEmail,
-    icon: const Icon(Icons.email_outlined),
-    label: const Text('تغيير البريد الإلكتروني'),
-    style: OutlinedButton.styleFrom(
-      foregroundColor: const Color(0xFFFF6B35),
-      side: const BorderSide(
-        color: Color(0xFFFF6B35),
-      ),
-    ),
-  ),
-),
-const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: OutlinedButton.icon(
+                  onPressed: editEmail,
+                  icon: const Icon(Icons.email_outlined),
+                  label: const Text('تغيير البريد الإلكتروني'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFFFF6B35),
+                    side: const BorderSide(
+                      color: Color(0xFFFF6B35),
+                    ),
+                  ),
+                ),
+              ),
+               const SizedBox(height: 12),
 
 SizedBox(
   width: double.infinity,
