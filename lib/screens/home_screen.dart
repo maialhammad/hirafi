@@ -1,6 +1,7 @@
 ﻿
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter_application_90/core/app_strings.dart';
 import '../core/db_constants.dart';
 import 'login_screen.dart';
 import 'profile_screen.dart';
@@ -8,9 +9,9 @@ import 'bookings_screen.dart';
 import '../services/create_booking_screen.dart';
 import 'craftsmen_search_screen.dart';
 
-const Color orange = Color(0xFFFF6B35);
-const Color dark = Color(0xFF292929);
-const Color background = Color(0xFFF7F7F7);
+ Color orange = Color.fromARGB(255, 8, 88, 106);
+Color dark = Color(0xFF292929);
+ Color background = Color(0xFFF7F7F7);
 
 class HomeScreen extends StatelessWidget {
   final String role;
@@ -38,10 +39,10 @@ class HomeScreen extends StatelessWidget {
       case Role.customer:
         return [
           {'title': 'ابحث عن حرفي', 'icon': Icons.search},
-          {'title': 'جميع الخدمات', 'icon': Icons.home_repair_service},
+          //{'title': 'جميع الخدمات', 'icon': Icons.home_repair_service},
           {'title': 'احجز خدمة', 'icon': Icons.calendar_month},
           {'title': 'طلباتي', 'icon': Icons.assignment},
-          {'title': 'تقييماتي', 'icon': Icons.star},
+          //{'title': 'تقييماتي', 'icon': Icons.star},
         ];
 
       case Role.craftsman:
@@ -80,14 +81,14 @@ class HomeScreen extends StatelessWidget {
     }
   }
 
-  void showMessage(BuildContext context, String title) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('$title - قريباً'),
-        backgroundColor: dark,
-      ),
-    );
-  }
+  //void showMessage(BuildContext context, String title) {
+   // ScaffoldMessenger.of(context).showSnackBar(
+    //  SnackBar(
+    //    content: Text('$title - قريباً'),
+    //    backgroundColor: dark,
+    //  ),
+    //);
+  //}
 
   void openFeature(BuildContext context, IconData featureIcon, String title) {
     if (featureIcon == Icons.calendar_month && role == Role.customer) {
@@ -123,13 +124,11 @@ class HomeScreen extends StatelessWidget {
   return;
 }
 
-    showMessage(context, title);
+    //showMessage(context, title);
   }
   @override
   Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
+    return Scaffold(
         backgroundColor: background,
         appBar: AppBar(
           backgroundColor: Colors.white,
@@ -140,7 +139,7 @@ class HomeScreen extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: orange,
+                  color: Color.from(alpha: 1, red: 0.02, green: 0.392, blue: 0.475),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: const Icon(
@@ -152,20 +151,25 @@ class HomeScreen extends StatelessWidget {
               const SizedBox(width: 10),
               const Text(
                 'حِرفي',
-                style: TextStyle(
-                  color: dark,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 23,
-                ),
+                
               ),
             ],
           ),
           actions: [
             IconButton(
               onPressed: () => logout(context),
-              icon: const Icon(Icons.logout, color: dark),
+              icon: const Icon(Icons.logout, ),
               tooltip: 'تسجيل الخروج',
             ),
+            IconButton(
+            icon: const Icon(Icons.language),
+            onPressed: () {
+              appLocale.value = appLocale.value.languageCode == 'ar'
+                  ? const Locale('en')
+                  : const Locale('ar');
+              
+            },
+           ),
             const SizedBox(width: 8),
           ],
         ),
@@ -177,20 +181,12 @@ class HomeScreen extends StatelessWidget {
               children: [
                 // Welcome section
                 Text(
-                  'أهلاً، $fullName 👋',
-                  style: const TextStyle(
-                    fontSize: 23,
-                    fontWeight: FontWeight.bold,
-                    color: dark,
+                  'أهلاً، $fullName ',
                   ),
-                ),
                 const SizedBox(height: 5),
                 Text(
                   roleTitle,
-                  style: const TextStyle(
-                    color: Colors.grey,
-                    fontSize: 14,
-                  ),
+                  
                 ),
 
                 const SizedBox(height: 22),
@@ -201,7 +197,7 @@ class HomeScreen extends StatelessWidget {
                     width: double.infinity,
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: orange,
+                      color: Color.from(alpha: 1, red: 0.02, green: 0.392, blue: 0.475),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Column(
@@ -209,20 +205,12 @@ class HomeScreen extends StatelessWidget {
                       children: [
                         const Text(
                           'كل خدمات بيتك بمكان واحد!',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 21,
-                            fontWeight: FontWeight.bold,
-                          ),
+                          
                         ),
                         const SizedBox(height: 8),
                         const Text(
                           'اختار الخدمة، وإحنا بنساعدك تلاقي الحرفي المناسب.',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 13,
-                            height: 1.5,
-                          ),
+                          
                         ),
                         const SizedBox(height: 16),
                         Container(
@@ -231,39 +219,36 @@ class HomeScreen extends StatelessWidget {
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          
-child: TextField(
-  textAlign: TextAlign.right,
-  
-onSubmitted: (value) {
-  final query = value.trim();
+                                                            
+                                  child: TextField(
+                                    textAlign: TextAlign.right,
+                                    
+                                  onSubmitted: (value) {
+                                    final query = value.trim();
 
-  if (query.isEmpty) return;
+                                    if (query.isEmpty) return;
 
-  Navigator.push(
-    context,
-    MaterialPageRoute(
-      builder: (_) => CraftsmenSearchScreen(
-        searchQuery: query,
-      ),
-    ),
-  );
-},
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => CraftsmenSearchScreen(
+                                          searchQuery: query,
+                                        ),
+                                      ),
+                                    );
+                                  },
 
-  decoration: const InputDecoration(
-    hintText: 'شو الخدمة اللي بتدور عليها؟',
-    hintStyle: TextStyle(
-      fontSize: 13,
-      color: Colors.grey,
-    ),
-    prefixIcon: Icon(
-      Icons.search,
-      color: orange,
-    ),
-    border: InputBorder.none,
-    contentPadding: EdgeInsets.symmetric(vertical: 13),
-  ),
-),
+                              decoration: const InputDecoration(
+                                hintText: 'شو الخدمة اللي بتدور عليها؟',
+                                
+                                prefixIcon: Icon(
+                                  Icons.search,
+                                  
+                                ),
+                                border: InputBorder.none,
+                                contentPadding: EdgeInsets.symmetric(vertical: 13),
+                              ),
+                            ),
 
                         ),
                       ],
@@ -274,11 +259,7 @@ onSubmitted: (value) {
 
                   const Text(
                     'استكشف الخدمات',
-                    style: TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.bold,
-                      color: dark,
-                    ),
+                    
                   ),
                   const SizedBox(height: 14),
 
@@ -290,7 +271,7 @@ onSubmitted: (value) {
                     crossAxisSpacing: 12,
                     mainAxisSpacing: 12,
                     childAspectRatio: 1.55,
-                    children: [
+                    /*children: [
                       _serviceCard(
                         context,
                         'كهربائي',
@@ -311,7 +292,7 @@ onSubmitted: (value) {
                         'دهان',
                         Icons.format_paint,
                       ),
-                    ],
+                    ],*/
                   ),
 
                   const SizedBox(height: 28),
@@ -321,11 +302,7 @@ onSubmitted: (value) {
                   role == Role.customer
                       ? 'خدماتك'
                       : 'لوحة التحكم',
-                  style: const TextStyle(
-                    fontSize: 19,
-                    fontWeight: FontWeight.bold,
-                    color: dark,
-                  ),
+
                 ),
                 const SizedBox(height: 14),
 
@@ -353,21 +330,17 @@ onSubmitted: (value) {
                         width: 43,
                         height: 43,
                         decoration: BoxDecoration(
-                          color: orange.withValues(alpha:0.12),
+                          color: Color.from(alpha: 1, red: 0.02, green: 0.392, blue: 0.475),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Icon(
                           feature['icon'] as IconData,
-                          color: orange,
+                          color: Color.from(alpha: 1, red: 0.02, green: 0.392, blue: 0.475),
                         ),
                       ),
                       title: Text(
                         feature['title'] as String,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 15,
-                          color: dark,
-                        ),
+                        
                       ),
                       trailing: const Icon(
                         Icons.arrow_back_ios_new,
@@ -387,48 +360,49 @@ onSubmitted: (value) {
           ),
         ),
         bottomNavigationBar: NavigationBar(
-  selectedIndex: 0,
-  backgroundColor: Colors.white,
-  indicatorColor: const Color(0xFFFF6B35).withValues(alpha: 0.15),
-  onDestinationSelected: (index) {
-    if (index == 1) {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => ProfileScreen(
-            fullName: fullName,
-            role: role,
-          ),
+        selectedIndex: 0,
+        onDestinationSelected: (index) {
+          if (index == 1) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => ProfileScreen(
+                  fullName: fullName,
+                  role: role,
+                ),
+              ),
+            );
+          }
+        },
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(
+                Icons.home,
+                color: Color.from(alpha: 1, red: 0.02, green: 0.392, blue: 0.475),
+              ),
+              label: 'الرئيسية',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.person_outline),
+              label: 'حسابي',
+            ),
+          ],
         ),
-      );
-    }
-  },
-  destinations: const [
-    NavigationDestination(
-      icon: Icon(Icons.home_outlined),
-      selectedIcon: Icon(
-        Icons.home,
-        color: Color(0xFFFF6B35),
-      ),
-      label: 'الرئيسية',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.person_outline),
-      label: 'حسابي',
-    ),
-  ],
-),
-      ),
+        
+      
     );
   }
 
-  Widget _serviceCard(
+   // ignore: unused_element
+   Widget _serviceCard(
     BuildContext context,
     String title,
     IconData icon,
-  ) {
-    return InkWell(
-      onTap: () => showMessage(context, title),
+  )
+  
+    {return InkWell(
+      //onTap: () => showMessage(context, title),
       borderRadius: BorderRadius.circular(16),
       child: Container(
         decoration: BoxDecoration(
@@ -439,16 +413,16 @@ onSubmitted: (value) {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, color: orange, size: 30),
-            const SizedBox(height: 8),
-            Text(
-              title,
-              style: const TextStyle(
-                color: dark,
-                fontWeight: FontWeight.w600,
-                fontSize: 14,
-              ),
-            ),
+                              Icon(
+                    icon,
+                    color: Color.from(
+                      alpha: 1,
+                      red: 0.02,
+                      green: 0.392,
+                      blue: 0.475,
+                    ),
+                    size: 30,
+                  ),
           ],
         ),
       ),

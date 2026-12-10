@@ -237,7 +237,6 @@ class _CraftsmanProfileSetupScreenState
       children: [
         Text(
           title,
-          style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
         OutlinedButton.icon(
@@ -286,10 +285,7 @@ class _CraftsmanProfileSetupScreenState
           children: [
             const Text(
               'Tell us about your work',
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-              ),
+              
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 24),
@@ -299,7 +295,6 @@ class _CraftsmanProfileSetupScreenState
               keyboardType: TextInputType.phone,
               decoration: const InputDecoration(
                 labelText: 'Phone Number',
-                border: OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 20),
@@ -308,7 +303,6 @@ class _CraftsmanProfileSetupScreenState
               controller: cityController,
               decoration: const InputDecoration(
                 labelText: 'City',
-                border: OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 20),
@@ -319,7 +313,6 @@ class _CraftsmanProfileSetupScreenState
               maxLength: 10,
               decoration: const InputDecoration(
                 labelText: 'National ID Number',
-                border: OutlineInputBorder(),
                 counterText: '',
               ),
             ),
@@ -327,7 +320,6 @@ class _CraftsmanProfileSetupScreenState
 
             const Text(
               'Choose your professions:',
-              style: TextStyle(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 10),
 
@@ -362,7 +354,6 @@ class _CraftsmanProfileSetupScreenState
               ),
               decoration: const InputDecoration(
                 labelText: 'Price per hour (JOD)',
-                border: OutlineInputBorder(),
               ),
             ),
 
@@ -370,10 +361,7 @@ class _CraftsmanProfileSetupScreenState
 
             const Text(
               'Identity Verification',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
+              
             ),
             const SizedBox(height: 8),
             const Text(
@@ -401,8 +389,7 @@ class _CraftsmanProfileSetupScreenState
             ElevatedButton(
               onPressed: isLoading ? null : saveProfile,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF245C4F),
-                foregroundColor: Colors.white,
+               
                 padding: const EdgeInsets.all(16),
               ),
               child: isLoading

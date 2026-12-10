@@ -50,8 +50,7 @@ void initState() {
     return Scaffold(
       appBar: AppBar(
         title: const Text('ابحث عن حرفي'),
-        backgroundColor: const Color(0xFFFF6B35),
-        foregroundColor: Colors.white,
+        
       ),
       body: Column(
         children: [
@@ -64,7 +63,6 @@ void initState() {
               decoration: const InputDecoration(
                 hintText: 'ابحث باسم الحرفي...',
                 prefixIcon: Icon(Icons.search),
-                border: OutlineInputBorder(),
               ),
             ),
           ),
@@ -74,7 +72,6 @@ void initState() {
               initialValue: selectedCity,
               decoration: const InputDecoration(
                 labelText: 'المدينة',
-                border: OutlineInputBorder(),
               ),
               items: [
                 const DropdownMenuItem(
@@ -192,9 +189,7 @@ return matchesSearch && matchesCity;}).toList();
                           title: Text(
                             name,
                             textAlign: TextAlign.right,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                            ),
+                            
                           ),
                           subtitle: Column(
                             crossAxisAlignment: CrossAxisAlignment.end,

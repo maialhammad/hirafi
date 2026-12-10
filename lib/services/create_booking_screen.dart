@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart' hide Field;
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
 
 import '../core/db_constants.dart';
 import 'booking_actions.dart';
@@ -8,18 +8,13 @@ import 'booking_actions.dart';
 class CreateBookingScreen extends StatefulWidget {
   final String customerName;
 
-  const CreateBookingScreen({
-    super.key,
-    required this.customerName,
-  });
+  const CreateBookingScreen({super.key, required this.customerName});
 
   @override
-  State<CreateBookingScreen> createState() =>
-      _CreateBookingScreenState();
+  State<CreateBookingScreen> createState() => _CreateBookingScreenState();
 }
 
-class _CreateBookingScreenState
-    extends State<CreateBookingScreen> {
+class _CreateBookingScreenState extends State<CreateBookingScreen> {
   final _formKey = GlobalKey<FormState>();
 
   final _serviceController = TextEditingController();
@@ -29,8 +24,7 @@ class _CreateBookingScreenState
   String? _selectedCategoryId;
   String? _selectedCraftsmanId;
 
-  DateTime _selectedDate =
-      DateTime.now().add(const Duration(days: 1));
+  DateTime _selectedDate = DateTime.now().add(const Duration(days: 1));
 
   int _selectedHour = 9;
   int _durationHours = 1;
@@ -39,16 +33,14 @@ class _CreateBookingScreenState
 
   final _db = FirebaseFirestore.instance;
 
-  Stream<QuerySnapshot<Map<String, dynamic>>>
-      get _categoriesStream {
+  Stream<QuerySnapshot<Map<String, dynamic>>> get _categoriesStream {
     return _db
         .collection(Col.categories)
         .where(Field.active, isEqualTo: true)
         .snapshots();
   }
 
-  Stream<QuerySnapshot<Map<String, dynamic>>>
-      get _craftsmenStream {
+  Stream<QuerySnapshot<Map<String, dynamic>>> get _craftsmenStream {
     // القاعدة تسمح بالقراءة العامة للحرفيين المعتمدين.
     return _db
         .collection(Col.craftsmen)
@@ -67,14 +59,9 @@ class _CreateBookingScreenState
   Future<void> _pickDate() async {
     final now = DateTime.now();
 
-    final firstDate = DateTime(
-      now.year,
-      now.month,
-      now.day,
-    );
+    final firstDate = DateTime(now.year, now.month, now.day);
 
-    final lastDate =
-        firstDate.add(const Duration(days: 30));
+    final lastDate = firstDate.add(const Duration(days: 30));
 
     var initialDate = DateTime(
       _selectedDate.year,
@@ -83,9 +70,7 @@ class _CreateBookingScreenState
     );
 
     if (initialDate.isBefore(firstDate)) {
-      initialDate = firstDate.add(
-        const Duration(days: 1),
-      );
+      initialDate = firstDate.add(const Duration(days: 1));
     }
 
     if (initialDate.isAfter(lastDate)) {
@@ -111,8 +96,7 @@ class _CreateBookingScreenState
 
     if (!_formKey.currentState!.validate()) return;
 
-    if (_selectedCategoryId == null ||
-        _selectedCraftsmanId == null) {
+    if (_selectedCategoryId == null || _selectedCraftsmanId == null) {
       return;
     }
 
@@ -135,8 +119,7 @@ class _CreateBookingScreenState
           .doc(_selectedCraftsmanId)
           .get();
 
-      if (!categorySnapshot.exists ||
-          !craftsmanSnapshot.exists) {
+      if (!categorySnapshot.exists || !craftsmanSnapshot.exists) {
         throw Exception('بيانات الخدمة أو الحرفي غير موجودة');
       }
 
@@ -145,31 +128,27 @@ class _CreateBookingScreenState
 
       // إعادة التحقق من اعتماد الحرفي قبل إنشاء الحجز.
       if (craftsman[Field.approved] != true ||
-          craftsman[Field.verificationStatus] !=
-              VerificationStatus.approved) {
+          craftsman[Field.verificationStatus] != VerificationStatus.approved) {
         throw Exception('هذا الحرفي غير معتمد');
       }
 
-      final categoryIds =
-          (craftsman[Field.categoryIds] as List<dynamic>? ?? [])
-              .map((e) => e.toString())
-              .toList();
+      final categoryIds = (craftsman[Field.categoryIds] as List<dynamic>? ?? [])
+          .map((e) => e.toString())
+          .toList();
 
       if (!categoryIds.contains(_selectedCategoryId)) {
         throw Exception('الحرفي لا يقدم هذه الخدمة');
       }
 
       final pricePerHour =
-          (craftsman[Field.pricePerHour] as num?)
-                  ?.toDouble() ??
-              0.0;
+          (craftsman[Field.pricePerHour] as num?)?.toDouble() ?? 0.0;
 
       if (pricePerHour <= 0) {
         throw Exception('سعر الحرفي غير صحيح');
       }
 
-      if (_selectedHour + _durationHours > 24) {
-        throw Exception('مدة الحجز تتجاوز نهاية اليوم');
+      if (_selectedHour + _durationHours > WorkHours.end) {
+        throw Exception('الحجز لازم ينتهي قبل الساعة ${WorkHours.end}:00');
       }
 
       final startAtLocal = DateTime(
@@ -183,16 +162,14 @@ class _CreateBookingScreenState
         throw Exception('اختاري موعداً مستقبلياً');
       }
 
-      final serviceName =
-          _serviceController.text.trim().isNotEmpty
-              ? _serviceController.text.trim()
-              : (category[Field.nameAr] ??
-                      category[Field.nameEn] ??
-                      _selectedCategoryId)
-                  .toString();
+      final serviceName = _serviceController.text.trim().isNotEmpty
+          ? _serviceController.text.trim()
+          : (category[Field.nameAr] ??
+                    category[Field.nameEn] ??
+                    _selectedCategoryId)
+                .toString();
 
-      final craftsmanName =
-          (craftsman[Field.name] ?? '').toString();
+      final craftsmanName = (craftsman[Field.name] ?? '').toString();
 
       await BookingActions.createBooking(
         customerName: widget.customerName,
@@ -211,19 +188,17 @@ class _CreateBookingScreenState
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('تم إرسال طلب الحجز بنجاح'),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('تم إرسال طلب الحجز بنجاح')));
 
       Navigator.pop(context);
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر إنشاء الحجز: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('تعذر إنشاء الحجز: $e')));
     } finally {
       if (mounted) {
         setState(() => _isLoading = false);
@@ -236,9 +211,7 @@ class _CreateBookingScreenState
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(
-          title: const Text('حجز خدمة'),
-        ),
+        appBar: AppBar(title: const Text('حجز خدمة')),
         body: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
           child: Form(
@@ -248,51 +221,38 @@ class _CreateBookingScreenState
               children: [
                 const Text(
                   'اختيار الخدمة',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
 
                 const SizedBox(height: 15),
 
                 // التصنيفات.
-                StreamBuilder<
-                    QuerySnapshot<Map<String, dynamic>>>(
+                StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
                   stream: _categoriesStream,
                   builder: (context, snapshot) {
                     if (snapshot.hasError) {
-                      return const Text(
-                        'تعذر تحميل التصنيفات',
-                      );
+                      return const Text('تعذر تحميل التصنيفات');
                     }
 
                     if (!snapshot.hasData) {
                       return const LinearProgressIndicator();
                     }
 
-                    final docs = [
-                      ...snapshot.data!.docs
-                    ]..sort((a, b) {
+                    final docs = [...snapshot.data!.docs]
+                      ..sort((a, b) {
                         final aOrder =
-                            (a.data()[Field.order] as num?)
-                                    ?.toInt() ??
-                                0;
+                            (a.data()[Field.order] as num?)?.toInt() ?? 0;
                         final bOrder =
-                            (b.data()[Field.order] as num?)
-                                    ?.toInt() ??
-                                0;
+                            (b.data()[Field.order] as num?)?.toInt() ?? 0;
 
                         return aOrder.compareTo(bOrder);
                       });
 
-                    final ids =
-                        docs.map((doc) => doc.id).toSet();
+                    final ids = docs.map((doc) => doc.id).toSet();
 
-                    final selected =
-                        ids.contains(_selectedCategoryId)
-                            ? _selectedCategoryId
-                            : null;
+                    final selected = ids.contains(_selectedCategoryId)
+                        ? _selectedCategoryId
+                        : null;
 
                     return DropdownButtonFormField<String>(
                       initialValue: selected,
@@ -305,9 +265,7 @@ class _CreateBookingScreenState
                         final data = doc.data();
 
                         final name =
-                            data[Field.nameAr] ??
-                                data[Field.nameEn] ??
-                                doc.id;
+                            data[Field.nameAr] ?? data[Field.nameEn] ?? doc.id;
 
                         return DropdownMenuItem<String>(
                           value: doc.id,
@@ -333,55 +291,44 @@ class _CreateBookingScreenState
                 const SizedBox(height: 18),
 
                 // الحرفيون المعتمدون.
-                StreamBuilder<
-                    QuerySnapshot<Map<String, dynamic>>>(
+                StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
                   stream: _craftsmenStream,
                   builder: (context, snapshot) {
                     if (snapshot.hasError) {
-                      return const Text(
-                        'تعذر تحميل الحرفيين',
-                      );
+                      return const Text('تعذر تحميل الحرفيين');
                     }
 
                     if (!snapshot.hasData) {
                       return const LinearProgressIndicator();
                     }
 
-                    final docs = snapshot.data!.docs.where(
-                      (doc) {
-                        final data = doc.data();
+                    final docs = snapshot.data!.docs.where((doc) {
+                      final data = doc.data();
 
-                        if (data[Field.approved] != true ||
-                            data[Field.verificationStatus] !=
-                                VerificationStatus.approved) {
-                          return false;
-                        }
+                      if (data[Field.approved] != true ||
+                          data[Field.verificationStatus] !=
+                              VerificationStatus.approved) {
+                        return false;
+                      }
 
-                        final categories =
-                            (data[Field.categoryIds]
-                                        as List<dynamic>? ??
-                                    [])
-                                .map((e) => e.toString())
-                                .toList();
+                      final categories =
+                          (data[Field.categoryIds] as List<dynamic>? ?? [])
+                              .map((e) => e.toString())
+                              .toList();
 
-                        if (_selectedCategoryId != null &&
-                            !categories.contains(
-                              _selectedCategoryId,
-                            )) {
-                          return false;
-                        }
+                      if (_selectedCategoryId != null &&
+                          !categories.contains(_selectedCategoryId)) {
+                        return false;
+                      }
 
-                        return true;
-                      },
-                    ).toList();
+                      return true;
+                    }).toList();
 
-                    final ids =
-                        docs.map((doc) => doc.id).toSet();
+                    final ids = docs.map((doc) => doc.id).toSet();
 
-                    final selected =
-                        ids.contains(_selectedCraftsmanId)
-                            ? _selectedCraftsmanId
-                            : null;
+                    final selected = ids.contains(_selectedCraftsmanId)
+                        ? _selectedCraftsmanId
+                        : null;
 
                     return DropdownButtonFormField<String>(
                       initialValue: selected,
@@ -393,11 +340,9 @@ class _CreateBookingScreenState
                       items: docs.map((doc) {
                         final data = doc.data();
 
-                        final name =
-                            data[Field.name] ?? doc.id;
+                        final name = data[Field.name] ?? doc.id;
 
-                        final city =
-                            data[Field.city] ?? '';
+                        final city = data[Field.city] ?? '';
 
                         return DropdownMenuItem<String>(
                           value: doc.id,
@@ -436,18 +381,13 @@ class _CreateBookingScreenState
 
                 const Text(
                   'موعد الحجز',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
 
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.calendar_month),
-                  title: Text(
-                    'التاريخ: ${dateKey(_selectedDate)}',
-                  ),
+                  title: Text('التاريخ: ${dateKey(_selectedDate)}'),
                   trailing: TextButton(
                     onPressed: _pickDate,
                     child: const Text('تغيير'),
@@ -462,10 +402,10 @@ class _CreateBookingScreenState
                     border: OutlineInputBorder(),
                   ),
                   items: List.generate(
-                    24,
-                    (hour) => DropdownMenuItem<int>(
-                      value: hour,
-                      child: Text('$hour:00'),
+                    WorkHours.end - WorkHours.start,
+                    (i) => DropdownMenuItem<int>(
+                      value: WorkHours.start + i,
+                      child: Text('${WorkHours.start + i}:00'),
                     ),
                   ),
                   onChanged: (value) {
@@ -505,10 +445,7 @@ class _CreateBookingScreenState
 
                 const Text(
                   'معلومات الموقع',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
 
                 const SizedBox(height: 12),
@@ -521,8 +458,7 @@ class _CreateBookingScreenState
                     border: OutlineInputBorder(),
                   ),
                   validator: (value) {
-                    if (value == null ||
-                        value.trim().isEmpty) {
+                    if (value == null || value.trim().isEmpty) {
                       return 'أدخلي موقع تقديم الخدمة';
                     }
                     return null;
@@ -545,9 +481,7 @@ class _CreateBookingScreenState
                 ElevatedButton(
                   onPressed: _isLoading ? null : _submit,
                   style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 16,
-                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 16),
                   ),
                   child: _isLoading
                       ? const CircularProgressIndicator()

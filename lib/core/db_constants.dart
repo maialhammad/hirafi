@@ -129,7 +129,8 @@ abstract class BookingStatus {
   static const pending = 'pending'; // waiting for the craftsman
   static const accepted = 'accepted'; // "Confirmed" in the report
   static const rejected = 'rejected'; // craftsman said no
-  static const cancelled = 'cancelled'; // cancelled by customer or craftsman after/before accept
+  static const cancelled =
+      'cancelled'; // cancelled by customer or craftsman after/before accept
   static const completed = 'completed';
 
   static const all = [pending, accepted, rejected, cancelled, completed];
@@ -227,3 +228,8 @@ const jordanCities = <String, Map<String, String>>{
   'ajloun': {'ar': 'عجلون', 'en': 'Ajloun'},
   'mafraq': {'ar': 'المفرق', 'en': 'Mafraq'},
 };
+
+abstract class WorkHours {
+  static const start = 8;
+  static const end = 20; // آخر ساعة انتهاء
+}

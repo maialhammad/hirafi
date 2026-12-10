@@ -1,9 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart' hide Field;
 import 'package:firebase_auth/firebase_auth.dart';
-import 'chat_screen.dart';
+import 'package:flutter/material.dart';
+
 import '../core/db_constants.dart';
 import '../services/booking_actions.dart';
+import 'chat_screen.dart';
 
 class BookingsScreen extends StatefulWidget {
   final String role;
@@ -16,8 +17,7 @@ class BookingsScreen extends StatefulWidget {
   });
 
   @override
-  State<BookingsScreen> createState() =>
-      _BookingsScreenState();
+  State<BookingsScreen> createState() => _BookingsScreenState();
 }
 
 class _BookingsScreenState extends State<BookingsScreen> {
@@ -28,159 +28,116 @@ class _BookingsScreenState extends State<BookingsScreen> {
     final user = FirebaseAuth.instance.currentUser;
 
     if (user == null) {
-      return const Scaffold(
-        body: Center(
-          child: Text('يجب تسجيل الدخول'),
-        ),
-      );
+      return const Scaffold(body: Center(child: Text('يجب تسجيل الدخول')));
     }
 
-    final baseQuery = FirebaseFirestore.instance
-        .collection(Col.bookings);
+    final baseQuery = FirebaseFirestore.instance.collection(Col.bookings);
 
     Query<Map<String, dynamic>> query;
 
     if (widget.role == Role.customer) {
-      query = baseQuery.where(
-        Field.customerUid,
-        isEqualTo: user.uid,
-      );
+      query = baseQuery.where(Field.customerUid, isEqualTo: user.uid);
 
       if (_statusFilter != null) {
-        query = query.where(
-          Field.status,
-          isEqualTo: _statusFilter,
-        );
+        query = query.where(Field.status, isEqualTo: _statusFilter);
       }
 
-      query = query.orderBy(
-        Field.startAt,
-        descending: true,
-      );
+      query = query.orderBy(Field.startAt, descending: true);
     } else if (widget.role == Role.craftsman) {
       query = baseQuery
-          .where(
-            Field.craftsmanUid,
-            isEqualTo: user.uid,
-          )
-          .orderBy(
-            Field.startAt,
-            descending: true,
-          );
+          .where(Field.craftsmanUid, isEqualTo: user.uid)
+          .orderBy(Field.startAt, descending: true);
     } else {
       return const Scaffold(
-        body: Center(
-          child: Text('هذه الشاشة غير متاحة لهذا الدور'),
-        ),
+        body: Center(child: Text('هذه الشاشة غير متاحة لهذا الدور')),
       );
     }
 
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(
-            widget.role == Role.customer
-                ? 'طلباتي'
-                : 'طلبات الخدمة',
-          ),
-        ),
-        body: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: DropdownButtonFormField<String?>(
-                initialValue: _statusFilter,
-                isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'تصفية حسب الحالة',
-                  border: OutlineInputBorder(),
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.role == Role.customer ? 'طلباتي' : 'طلبات الخدمة'),
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: DropdownButtonFormField<String?>(
+              initialValue: _statusFilter,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'تصفية حسب الحالة'),
+              items: [
+                const DropdownMenuItem<String?>(
+                  value: null,
+                  child: Text('جميع الطلبات'),
                 ),
-                items: [
-                  const DropdownMenuItem<String?>(
-                    value: null,
-                    child: Text('جميع الطلبات'),
-                  ),
-                  DropdownMenuItem<String?>(
-                    value: BookingStatus.pending,
-                    child: const Text('قيد الانتظار'),
-                  ),
-                  DropdownMenuItem<String?>(
-                    value: BookingStatus.accepted,
-                    child: const Text('مقبول'),
-                  ),
-                  DropdownMenuItem<String?>(
-                    value: BookingStatus.rejected,
-                    child: const Text('مرفوض'),
-                  ),
-                  DropdownMenuItem<String?>(
-                    value: BookingStatus.cancelled,
-                    child: const Text('ملغي'),
-                  ),
-                  DropdownMenuItem<String?>(
-                    value: BookingStatus.completed,
-                    child: const Text('مكتمل'),
-                  ),
-                ],
-                onChanged: (value) {
-                  setState(() {
-                    _statusFilter = value;
-                  });
-                },
-              ),
+                DropdownMenuItem<String?>(
+                  value: BookingStatus.pending,
+                  child: const Text('قيد الانتظار'),
+                ),
+                DropdownMenuItem<String?>(
+                  value: BookingStatus.accepted,
+                  child: const Text('مقبول'),
+                ),
+                DropdownMenuItem<String?>(
+                  value: BookingStatus.rejected,
+                  child: const Text('مرفوض'),
+                ),
+                DropdownMenuItem<String?>(
+                  value: BookingStatus.cancelled,
+                  child: const Text('ملغي'),
+                ),
+                DropdownMenuItem<String?>(
+                  value: BookingStatus.completed,
+                  child: const Text('مكتمل'),
+                ),
+              ],
+              onChanged: (value) {
+                setState(() {
+                  _statusFilter = value;
+                });
+              },
             ),
+          ),
 
-            Expanded(
-              child: StreamBuilder<
-                  QuerySnapshot<Map<String, dynamic>>>(
-                stream: query.snapshots(),
-                builder: (context, snapshot) {
-                  if (snapshot.hasError) {
-                    return Center(
-                      child: Text(
-                        'حدث خطأ: ${snapshot.error}',
-                      ),
+          Expanded(
+            child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+              stream: query.snapshots(),
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return Center(child: Text('حدث خطأ: ${snapshot.error}'));
+                }
+
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+
+                final allBookings = snapshot.data?.docs ?? [];
+
+                final bookings = _statusFilter == null
+                    ? allBookings
+                    : allBookings.where((doc) {
+                        return doc.data()[Field.status] == _statusFilter;
+                      }).toList();
+
+                if (bookings.isEmpty) {
+                  return const Center(child: Text('لا توجد طلبات حالياً'));
+                }
+
+                return ListView.separated(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: bookings.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 12),
+                  itemBuilder: (context, index) {
+                    return _BookingCard(
+                      doc: bookings[index],
+                      role: widget.role,
                     );
-                  }
-
-                  if (snapshot.connectionState ==
-                      ConnectionState.waiting) {
-                    return const Center(
-                      child: CircularProgressIndicator(),
-                    );
-                  }
-
-                  final allBookings = snapshot.data?.docs ?? [];
-
-                  final bookings = _statusFilter == null
-                      ? allBookings
-                      : allBookings.where((doc) {
-                          return doc.data()[Field.status] == _statusFilter;
-                        }).toList();
-
-                  if (bookings.isEmpty) {
-                    return const Center(
-                      child: Text('لا توجد طلبات حالياً'),
-                    );
-                  }
-
-                  return ListView.separated(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: bookings.length,
-                    separatorBuilder: (_, _) =>
-                        const SizedBox(height: 12),
-                    itemBuilder: (context, index) {
-                      return _BookingCard(
-                        doc: bookings[index],
-                        role: widget.role,
-                      );
-                    },
-                  );
-                },
-              ),
+                  },
+                );
+              },
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -198,10 +155,7 @@ class _BookingCard extends StatelessWidget {
   final QueryDocumentSnapshot<Map<String, dynamic>> doc;
   final String role;
 
-  const _BookingCard({
-    required this.doc,
-    required this.role,
-  });
+  const _BookingCard({required this.doc, required this.role});
 
   Future<void> _run(
     BuildContext context,
@@ -213,25 +167,19 @@ class _BookingCard extends StatelessWidget {
 
       if (!context.mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(successMessage),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(successMessage)));
     } catch (e) {
       if (!context.mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('حدث خطأ: $e'),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('حدث خطأ: $e')));
     }
   }
 
-  Future<String?> _askCancelReason(
-    BuildContext context,
-  ) async {
+  Future<String?> _askCancelReason(BuildContext context) async {
     final controller = TextEditingController();
 
     final result = await showDialog<String>(
@@ -244,7 +192,6 @@ class _BookingCard extends StatelessWidget {
             maxLines: 3,
             decoration: const InputDecoration(
               labelText: 'سبب الإلغاء (اختياري)',
-              border: OutlineInputBorder(),
             ),
           ),
           actions: [
@@ -254,10 +201,7 @@ class _BookingCard extends StatelessWidget {
             ),
             ElevatedButton(
               onPressed: () {
-                Navigator.pop(
-                  ctx,
-                  controller.text.trim(),
-                );
+                Navigator.pop(ctx, controller.text.trim());
               },
               child: const Text('تأكيد الإلغاء'),
             ),
@@ -271,26 +215,16 @@ class _BookingCard extends StatelessWidget {
     return result;
   }
 
-  Future<_RescheduleData?> _askReschedule(
-    BuildContext context,
-  ) async {
+  Future<_RescheduleData?> _askReschedule(BuildContext context) async {
     final now = DateTime.now();
 
-    final firstDate = DateTime(
-      now.year,
-      now.month,
-      now.day,
-    );
+    final firstDate = DateTime(now.year, now.month, now.day);
 
     final date = await showDatePicker(
       context: context,
-      initialDate: firstDate.add(
-        const Duration(days: 1),
-      ),
+      initialDate: firstDate.add(const Duration(days: 1)),
       firstDate: firstDate,
-      lastDate: firstDate.add(
-        const Duration(days: 30),
-      ),
+      lastDate: firstDate.add(const Duration(days: 30)),
     );
 
     if (date == null || !context.mounted) {
@@ -309,21 +243,18 @@ class _BookingCard extends StatelessWidget {
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    'التاريخ: ${dateKey(date)}',
-                  ),
+                  Text('التاريخ: ${dateKey(date)}'),
                   const SizedBox(height: 16),
                   DropdownButtonFormField<int>(
                     initialValue: selectedHour,
                     decoration: const InputDecoration(
                       labelText: 'ساعة البداية',
-                      border: OutlineInputBorder(),
                     ),
                     items: List.generate(
-                      24,
-                      (hour) => DropdownMenuItem<int>(
-                        value: hour,
-                        child: Text('$hour:00'),
+                      WorkHours.end - WorkHours.start,
+                      (i) => DropdownMenuItem<int>(
+                        value: WorkHours.start + i,
+                        child: Text('${WorkHours.start + i}:00'),
                       ),
                     ),
                     onChanged: (value) {
@@ -343,13 +274,7 @@ class _BookingCard extends StatelessWidget {
                 ),
                 ElevatedButton(
                   onPressed: () {
-                    Navigator.pop(
-                      ctx,
-                      _RescheduleData(
-                        date,
-                        selectedHour,
-                      ),
-                    );
+                    Navigator.pop(ctx, _RescheduleData(date, selectedHour));
                   },
                   child: const Text('تأكيد'),
                 ),
@@ -361,10 +286,7 @@ class _BookingCard extends StatelessWidget {
     );
   }
 
-  Future<void> _askReview(
-    BuildContext context,
-    String bookingId,
-  ) async {
+  Future<void> _askReview(BuildContext context, String bookingId) async {
     int rating = 5;
 
     final commentController = TextEditingController();
@@ -383,10 +305,7 @@ class _BookingCard extends StatelessWidget {
                   const SizedBox(height: 12),
                   DropdownButtonFormField<int>(
                     initialValue: rating,
-                    decoration: const InputDecoration(
-                      labelText: 'التقييم',
-                      border: OutlineInputBorder(),
-                    ),
+                    decoration: const InputDecoration(labelText: 'التقييم'),
                     items: List.generate(
                       5,
                       (index) => DropdownMenuItem<int>(
@@ -408,7 +327,6 @@ class _BookingCard extends StatelessWidget {
                     maxLines: 3,
                     decoration: const InputDecoration(
                       labelText: 'تعليق اختياري',
-                      border: OutlineInputBorder(),
                     ),
                   ),
                 ],
@@ -452,20 +370,15 @@ class _BookingCard extends StatelessWidget {
 
     final bookingId = doc.id;
 
-    final status =
-        data[Field.status] as String? ?? '';
+    final status = data[Field.status] as String? ?? '';
 
-    final startAt =
-        data[Field.startAt] as Timestamp?;
+    final startAt = data[Field.startAt] as Timestamp?;
 
-    final hour =
-        (data[Field.hour] as num?)?.toInt() ?? 0;
+    final hour = (data[Field.hour] as num?)?.toInt() ?? 0;
 
-    final duration =
-        (data[Field.durationHours] as num?)?.toInt() ?? 0;
+    final duration = (data[Field.durationHours] as num?)?.toInt() ?? 0;
 
-    final serviceName =
-        data[Field.serviceName] ?? 'خدمة';
+    final serviceName = data[Field.serviceName] ?? 'خدمة';
 
     final otherName = role == Role.customer
         ? data[Field.craftsmanName] ?? 'الحرفي'
@@ -475,8 +388,8 @@ class _BookingCard extends StatelessWidget {
 
     final reviewed = data[Field.reviewed] == true;
 
-    final canComplete = startAt != null &&
-        !startAt.toDate().isAfter(DateTime.now());
+    final canComplete =
+        startAt != null && !startAt.toDate().isAfter(DateTime.now());
 
     return Card(
       elevation: 2,
@@ -485,13 +398,7 @@ class _BookingCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              serviceName.toString(),
-              style: const TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
+            Text(serviceName.toString()),
 
             const SizedBox(height: 8),
 
@@ -525,13 +432,11 @@ class _BookingCard extends StatelessWidget {
               runSpacing: 8,
               children: [
                 // إجراءات الحرفي.
-                if (role == Role.craftsman &&
-                    status == BookingStatus.pending)
+                if (role == Role.craftsman && status == BookingStatus.pending)
                   ElevatedButton(
                     onPressed: () => _run(
                       context,
-                      () => BookingActions
-                          .updateStatusByCraftsman(
+                      () => BookingActions.updateStatusByCraftsman(
                         bookingId: bookingId,
                         newStatus: BookingStatus.accepted,
                       ),
@@ -540,13 +445,11 @@ class _BookingCard extends StatelessWidget {
                     child: const Text('قبول'),
                   ),
 
-                if (role == Role.craftsman &&
-                    status == BookingStatus.pending)
+                if (role == Role.craftsman && status == BookingStatus.pending)
                   OutlinedButton(
                     onPressed: () => _run(
                       context,
-                      () => BookingActions
-                          .updateStatusByCraftsman(
+                      () => BookingActions.updateStatusByCraftsman(
                         bookingId: bookingId,
                         newStatus: BookingStatus.rejected,
                       ),
@@ -555,36 +458,34 @@ class _BookingCard extends StatelessWidget {
                     child: const Text('رفض'),
                   ),
 
-                if (role == Role.craftsman &&
-                    status == BookingStatus.accepted)
+                if (role == Role.craftsman && status == BookingStatus.accepted)
                   ElevatedButton(
                     onPressed: canComplete
                         ? () => _run(
-                              context,
-                              () => BookingActions
-                                  .updateStatusByCraftsman(
-                                bookingId: bookingId,
-                                newStatus:
-                                    BookingStatus.completed,
-                              ),
-                              'تم إكمال الحجز',
-                            )
+                            context,
+                            () => BookingActions.updateStatusByCraftsman(
+                              bookingId: bookingId,
+                              newStatus: BookingStatus.completed,
+                            ),
+                            'تم إكمال الحجز',
+                          )
                         : null,
                     child: const Text('إكمال الخدمة'),
                   ),
-
+                ListTile(
+                  leading: const Icon(Icons.payments_outlined),
+                  title: const Text('طريقة الدفع'),
+                  subtitle: const Text('نقداً'),
+                ),
                 // إلغاء الحجز من الطرفين.
-                if ((role == Role.customer ||
-                        role == Role.craftsman) &&
+                if ((role == Role.customer || role == Role.craftsman) &&
                     (status == BookingStatus.pending ||
                         status == BookingStatus.accepted))
                   OutlinedButton(
                     onPressed: () async {
-                      final reason =
-                          await _askCancelReason(context);
+                      final reason = await _askCancelReason(context);
 
-                      if (reason == null ||
-                          !context.mounted) {
+                      if (reason == null || !context.mounted) {
                         return;
                       }
 
@@ -600,8 +501,7 @@ class _BookingCard extends StatelessWidget {
                       } else {
                         await _run(
                           context,
-                          () => BookingActions
-                              .updateStatusByCraftsman(
+                          () => BookingActions.updateStatusByCraftsman(
                             bookingId: bookingId,
                             newStatus: BookingStatus.cancelled,
                             cancelReason: reason,
@@ -619,11 +519,9 @@ class _BookingCard extends StatelessWidget {
                         status == BookingStatus.accepted))
                   OutlinedButton(
                     onPressed: () async {
-                      final result =
-                          await _askReschedule(context);
+                      final result = await _askReschedule(context);
 
-                      if (result == null ||
-                          !context.mounted) {
+                      if (result == null || !context.mounted) {
                         return;
                       }
 
@@ -636,14 +534,11 @@ class _BookingCard extends StatelessWidget {
 
                       await _run(
                         context,
-                        () => BookingActions
-                            .rescheduleByCustomer(
+                        () => BookingActions.rescheduleByCustomer(
                           bookingId: bookingId,
                           newDate: result.date,
                           newHour: result.hour,
-                          newStartAt: Timestamp.fromDate(
-                            newStartAt,
-                          ),
+                          newStartAt: Timestamp.fromDate(newStartAt),
                         ),
                         'تم إرسال طلب إعادة الجدولة',
                       );
@@ -665,33 +560,47 @@ class _BookingCard extends StatelessWidget {
                 if (role == Role.customer &&
                     status == BookingStatus.completed &&
                     reviewed)
-                  const Chip(
-                    label: Text('تم التقييم'),
-                  ),
-                  // فتح محادثة الحجز
-               if (role == Role.customer || role == Role.craftsman)
-                ElevatedButton.icon(
-                onPressed: () {
-                final currentUserId =FirebaseAuth.instance.currentUser!.uid;
+                  const Chip(label: Text('تم التقييم')),
+                // فتح محادثة الحجز
+                if (role == Role.customer || role == Role.craftsman)
+                  ElevatedButton.icon(
+                    onPressed: () async {
+                      final currentUserId =
+                          FirebaseAuth.instance.currentUser!.uid;
 
-                  Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                   builder: (_) => ChatScreen(
-                    chatId: bookingId,
-                    currentUserId: currentUserId,
-                    otherUserName: otherName.toString(),
-          ),
-        ),
-      );
-    },
-    icon: const Icon(Icons.chat),
-    label: const Text('محادثة'),
-    style: ElevatedButton.styleFrom(
-      backgroundColor: const Color(0xFFFF6B35),
-      foregroundColor: Colors.white,
-    ),
-  ),
+                      String? phone;
+
+                      if (role == Role.customer) {
+                        final craftsmanUid =
+                            data[Field.craftsmanUid] as String?;
+
+                        if (craftsmanUid != null) {
+                          final craftsmanDoc = await FirebaseFirestore.instance
+                              .collection(Col.craftsmen)
+                              .doc(craftsmanUid)
+                              .get();
+
+                          phone = craftsmanDoc.data()?[Field.phone] as String?;
+                        }
+                      }
+
+                      if (!context.mounted) return;
+
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => ChatScreen(
+                            chatId: bookingId,
+                            currentUserId: currentUserId,
+                            otherUserName: otherName.toString(),
+                            phone: phone,
+                          ),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.chat),
+                    label: const Text('محادثة'),
+                  ),
               ],
             ),
           ],
@@ -700,12 +609,3 @@ class _BookingCard extends StatelessWidget {
     );
   }
 }
-
-
-
-
-
-
-
-
-
